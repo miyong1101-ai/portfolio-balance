@@ -1,4 +1,4 @@
-const CACHE='portfolio-balance-shell-v3.9';
+const CACHE='portfolio-balance-shell-v3.10';
 const SHELL=['./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(p=>new Request(p,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting();});
