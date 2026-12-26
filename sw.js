@@ -1,38 +1,6 @@
-/* Portfolio Balance: network-first updates, offline fallback. */
-const CACHE = 'portfolio-balance-network-first-v1';
-const HOME = new URL('index.html', self.registration.scope).href;
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    const response = await fetch(HOME, {cache:'reload'});
-    if (!response.ok) throw new Error('Cannot cache app');
-    await cache.put(HOME, response);
-    await self.skipWaiting();
-  })());
-});
-self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
-});
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    try {
-      const response = await fetch(request, {cache:'no-store'});
-      if (response.ok) {
-        try { await cache.put(request, response.clone()); } catch (_) {}
-      }
-      return response;
-    } catch (error) {
-      const cached = await cache.match(request);
-      if (cached) return cached;
-      if (request.mode === 'navigate' && (url.pathname === new URL(self.registration.scope).pathname || url.pathname === new URL(HOME).pathname)) {
-        const home = await cache.match(HOME);
-        if (home) return home;
-      }
-      return new Response('Offline', {status:503});
-    }
-  })());
-});
+const CACHE='portfolio-balance-shell-v3.8';
+const SHELL=['./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(p=>new Request(p,{cache:'reload'}))))));
+self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting();});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('portfolio-balance-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;const base=new URL('./',self.location.href);if(r.mode==='navigate'&&[base.pathname,new URL('index.html',base).pathname].includes(new URL(r.url).pathname)){e.respondWith(caches.open(CACHE).then(c=>c.match(new URL('index.html',base).href)).then(v=>v||fetch(r)));return;}if(SHELL.some(p=>new URL(p,base).href===r.url))e.respondWith(caches.open(CACHE).then(c=>c.match(r)).then(v=>v||fetch(r)));});
